@@ -11,7 +11,6 @@ if errorlevel 1 exit /b 1
 set "TEMP=%OTIS_BUILD%\tmp"
 set "TMP=%OTIS_BUILD%\tmp"
 if exist "%OTIS_BUILD%\test-results.xml" del /q "%OTIS_BUILD%\test-results.xml"
-if exist "%OTIS_BUILD%\coverage.xml" del /q "%OTIS_BUILD%\coverage.xml"
 
 echo [1/4] Configuring CMake...
 cmake -S "%OTIS_LAB%" -B "%OTIS_BUILD%" -DBUILD_TESTING=ON
@@ -23,9 +22,20 @@ if errorlevel 1 exit /b 1
 
 echo [3/4] Running Google Test...
 ctest --test-dir "%OTIS_BUILD%" -C Debug --output-on-failure --no-tests=error --output-junit "%OTIS_BUILD%\test-results.xml"
-if errorlevel 1 exit /b 1
+set "OTIS_TEST_EXIT=%ERRORLEVEL%"
 
+call :measure_coverage
+set "OTIS_COVERAGE_EXIT=%ERRORLEVEL%"
+if not "%OTIS_TEST_EXIT%"=="0" exit /b %OTIS_TEST_EXIT%
+exit /b %OTIS_COVERAGE_EXIT%
+
+:measure_coverage
 echo [4/4] Measuring line coverage...
+if exist "%OTIS_BUILD%\coverage.xml" del /q "%OTIS_BUILD%\coverage.xml"
+if exist "%OTIS_BUILD%\coverage.xml" (
+    echo Could not remove the previous coverage report. 1>&2
+    exit /b 1
+)
 if defined OTIS_COVERAGE_EXE goto check_coverage
 for /f "tokens=1,* delims==" %%A in ('findstr /b "CMAKE_GENERATOR_INSTANCE:" "%OTIS_BUILD%\CMakeCache.txt"') do set "OTIS_VS_INSTANCE=%%B"
 if defined OTIS_VS_INSTANCE (
@@ -42,9 +52,13 @@ if not exist "%OTIS_COVERAGE_EXE%" (
     exit /b 1
 )
 "%OTIS_COVERAGE_EXE%" collect --settings "%OTIS_LAB%\test\coverage.config" --include-files "%OTIS_TESTS%" --output-format cobertura --output "%OTIS_BUILD%\coverage.xml" "%OTIS_TESTS%"
-if errorlevel 1 exit /b 1
+set "OTIS_COLLECT_EXIT=%ERRORLEVEL%"
+if not exist "%OTIS_BUILD%\coverage.xml" (
+    echo Coverage report was not generated. 1>&2
+    exit /b 1
+)
 powershell.exe -NoProfile -Command "$r = [xml](Get-Content -LiteralPath (Join-Path $env:OTIS_BUILD 'coverage.xml') -Raw); $total = [int]$r.coverage.'lines-valid'; if ($total -le 0) { Write-Error 'No source lines in coverage report.'; exit 1 }; $hit = [int]$r.coverage.'lines-covered'; Write-Host ('Line coverage: {0}/{1} ({2:P2})' -f $hit,$total,($hit/$total))"
 if errorlevel 1 exit /b 1
 
 echo Reports saved in "%OTIS_BUILD%".
-exit /b 0
+exit /b %OTIS_COLLECT_EXIT%

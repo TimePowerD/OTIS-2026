@@ -11,6 +11,11 @@
 #include <stdexcept>
 #include <string>
 
+#ifdef _WIN32
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 namespace {
 
 template <typename T, typename Predicate>
@@ -62,6 +67,15 @@ void showResponse(const otis::Model& model, const otis::InputSignal& signal,
         throw std::runtime_error("Could not save the SVG plot.");
     }
     std::cout << "SVG plot saved to " << path.string() << '\n';
+
+#ifdef _WIN32
+    const auto result = reinterpret_cast<INT_PTR>(
+        ShellExecuteW(nullptr, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+    if (result <= 32) {
+        std::cerr << "Warning: Could not open the saved SVG plot (Windows shell code "
+                  << result << "). Open it manually using the path above.\n";
+    }
+#endif
 }
 
 void runDelayed(double a, double b, std::size_t delay, double initial, std::size_t steps,
