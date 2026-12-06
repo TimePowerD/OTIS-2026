@@ -10,7 +10,10 @@ if not exist "%OTIS_BUILD%\tmp" mkdir "%OTIS_BUILD%\tmp"
 if errorlevel 1 exit /b 1
 set "TEMP=%OTIS_BUILD%\tmp"
 set "TMP=%OTIS_BUILD%\tmp"
+set "OTIS_TEST_REPORT_READY=0"
+set "OTIS_COVERAGE_REPORT_READY=0"
 if exist "%OTIS_BUILD%\test-results.xml" del /q "%OTIS_BUILD%\test-results.xml"
+if not exist "%OTIS_BUILD%\test-results.xml" set "OTIS_TEST_REPORT_READY=1"
 
 echo [1/4] Configuring CMake...
 cmake -S "%OTIS_LAB%" -B "%OTIS_BUILD%" -DBUILD_TESTING=ON
@@ -26,8 +29,11 @@ set "OTIS_TEST_EXIT=%ERRORLEVEL%"
 
 call :measure_coverage
 set "OTIS_COVERAGE_EXIT=%ERRORLEVEL%"
+powershell.exe -NoProfile -File "%OTIS_LAB%\test\print_summary.ps1" -BuildDirectory "%OTIS_BUILD%" -TestExitCode %OTIS_TEST_EXIT% -CoverageExitCode %OTIS_COVERAGE_EXIT%
+set "OTIS_SUMMARY_EXIT=%ERRORLEVEL%"
 if not "%OTIS_TEST_EXIT%"=="0" exit /b %OTIS_TEST_EXIT%
-exit /b %OTIS_COVERAGE_EXIT%
+if not "%OTIS_COVERAGE_EXIT%"=="0" exit /b %OTIS_COVERAGE_EXIT%
+exit /b %OTIS_SUMMARY_EXIT%
 
 :measure_coverage
 echo [4/4] Measuring line coverage...
@@ -57,8 +63,5 @@ if not exist "%OTIS_BUILD%\coverage.xml" (
     echo Coverage report was not generated. 1>&2
     exit /b 1
 )
-powershell.exe -NoProfile -Command "$r = [xml](Get-Content -LiteralPath (Join-Path $env:OTIS_BUILD 'coverage.xml') -Raw); $total = [int]$r.coverage.'lines-valid'; if ($total -le 0) { Write-Error 'No source lines in coverage report.'; exit 1 }; $hit = [int]$r.coverage.'lines-covered'; Write-Host ('Line coverage: {0}/{1} ({2:P2})' -f $hit,$total,($hit/$total))"
-if errorlevel 1 exit /b 1
-
-echo Reports saved in "%OTIS_BUILD%".
+set "OTIS_COVERAGE_REPORT_READY=1"
 exit /b %OTIS_COLLECT_EXIT%

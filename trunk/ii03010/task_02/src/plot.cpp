@@ -19,7 +19,7 @@ void writeSvg(std::ostream& out, const std::vector<SimulationRow>& rows,
     for (const auto& row : rows) {
         scale = std::max(scale, std::abs(row.after));
     }
-    if (equilibrium) {
+    if (equilibrium.has_value()) {
         scale = std::max(scale, std::abs(*equilibrium));
     }
 
@@ -29,7 +29,7 @@ void writeSvg(std::ostream& out, const std::vector<SimulationRow>& rows,
         low = std::min(low, row.after / scale);
         high = std::max(high, row.after / scale);
     }
-    if (equilibrium) {
+    if (equilibrium.has_value()) {
         low = std::min(low, *equilibrium / scale);
         high = std::max(high, *equilibrium / scale);
     }
@@ -59,7 +59,7 @@ void writeSvg(std::ostream& out, const std::vector<SimulationRow>& rows,
         << R"(<g font-family="Segoe UI, sans-serif" fill="#202b39" font-size="13">)" << '\n'
         << R"(<text x="86" y="34" font-size="22" font-weight="600">Simulated output by step</text>)" << '\n'
         << R"(<path d="M 86 57 H 113" stroke="#1769aa" stroke-width="3"/><text x="121" y="62">Simulated y</text>)" << '\n';
-    if (equilibrium) {
+    if (equilibrium.has_value()) {
         out << R"(<path d="M 239 57 H 266" stroke="#a64308" stroke-width="2" stroke-dasharray="6 4"/>)" << '\n'
             << R"(<text x="274" y="62">Equilibrium y = )" << std::setprecision(7)
             << *equilibrium << "</text>\n";
@@ -88,7 +88,7 @@ void writeSvg(std::ostream& out, const std::vector<SimulationRow>& rows,
         << R"(<text x="405" y="422" text-anchor="middle">Step</text>)" << '\n'
         << R"svg(<text x="21" y="222" text-anchor="middle" transform="rotate(-90 21 222)">Output y</text>)svg" << '\n';
 
-    if (equilibrium) {
+    if (equilibrium.has_value()) {
         out << R"(<path d="M )" << left << ' ' << y(*equilibrium) << " H " << left + width
             << R"(" stroke="#a64308" stroke-width="2" stroke-dasharray="6 4"/>)" << '\n';
     }

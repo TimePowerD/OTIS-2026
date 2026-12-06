@@ -57,35 +57,6 @@ double DifferentialModel::nextValue(double y, const std::vector<double>& inputs)
     return y + timeStep_ * b_ * std::sin(inputs.back());
 }
 
-std::vector<SimulationRow> simulate(
-    const Model& model, const InputSignal& signal, double initial, std::size_t steps) {
-    if (steps == 0 || !std::isfinite(initial)) {
-        throw std::invalid_argument("Simulation requires positive steps and a finite initial state.");
-    }
-
-    std::vector<SimulationRow> rows;
-    std::vector<double> inputs;
-    rows.reserve(steps);
-    inputs.reserve(steps);
-
-    double y = initial;
-    for (std::size_t tau = 0; tau < steps; ++tau) {
-        const double u = signal(tau);
-        if (!std::isfinite(u)) {
-            throw std::domain_error("Input signal produced a non-finite value.");
-        }
-        inputs.push_back(u);
-
-        const double next = model.nextValue(y, inputs);
-        if (!std::isfinite(next)) {
-            throw std::overflow_error("Output is no longer finite. Reduce the parameters or step count.");
-        }
-        rows.push_back({tau + 1, u, y, next});
-        y = next;
-    }
-    return rows;
-}
-
 StabilityResult analyzeStability(double a) {
     if (!std::isfinite(a)) {
         throw std::invalid_argument("The characteristic root must be finite.");
