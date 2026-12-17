@@ -35,7 +35,7 @@ std::filesystem::path savePlot(std::string_view title,
     writePlot(svg, title, settings, trace, baseline);
     svg.close();
     if (!svg) {
-        throw std::runtime_error("Could not save the SVG plot.");
+        throw std::ios_base::failure("Could not save the SVG plot.");
     }
     return path;
 }
@@ -93,11 +93,10 @@ T readValue(const char* prompt, Predicate isValid) {
     for (std::string line; ; ) {
         std::cout << prompt;
         if (!std::getline(std::cin, line)) {
-            throw std::runtime_error("Input ended before the configuration was complete.");
+            throw std::ios_base::failure("Input ended before the configuration was complete.");
         }
         std::istringstream input(line);
-        T value{};
-        if (input >> value && (input >> std::ws).eof() && isValid(value)) {
+        if (T value{}; input >> value && (input >> std::ws).eof() && isValid(value)) {
             return value;
         }
         std::cout << "Invalid value. Use a dot for decimals and check the requested range.\n";

@@ -102,7 +102,7 @@ void writePlot(std::ostream& out, std::string_view label, const Settings& settin
             << R"(<text x="95" text-anchor="end" y=")" << grid + 4 << R"(">)"
             << std::setprecision(4) << labelValue << "</text>\n" << std::setprecision(7);
     }
-    const int tickCount = static_cast<int>(std::min<std::size_t>(steps, 5));
+    const auto tickCount = static_cast<int>(std::min<std::size_t>(steps, 5));
     const int lastTick = trace.control.empty() ? 0 : tickCount;
     for (int tick = 0; tick <= lastTick; ++tick) {
         const std::size_t k = steps * tick / tickCount;

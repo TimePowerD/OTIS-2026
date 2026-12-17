@@ -50,12 +50,12 @@ Trace simulate(const otis::Model& plant, Pid regulator, const Settings& settings
         !std::isfinite(settings.dt * static_cast<double>(settings.maxSteps))) {
         throw std::invalid_argument("A run needs finite states, a positive interval and at least one step.");
     }
-    if (settings.tolerance && (!std::isfinite(*settings.tolerance) || *settings.tolerance <= 0)) {
+    if (settings.tolerance.has_value() && (!std::isfinite(*settings.tolerance) || *settings.tolerance <= 0)) {
         throw std::invalid_argument("Tolerance must be positive and finite.");
     }
 
     Trace trace{{settings.initial}, {},
-                settings.tolerance ? StopReason::stepLimit : StopReason::fixedSteps};
+                settings.tolerance.has_value() ? StopReason::stepLimit : StopReason::fixedSteps};
 
     // Check y[0] too. Every subsequent pass checks the state produced by the previous control.
     for (std::size_t step = 0; ; ++step) {
@@ -64,9 +64,9 @@ Trace simulate(const otis::Model& plant, Pid regulator, const Settings& settings
         if (!std::isfinite(error)) {
             throw std::overflow_error("Tracking error is outside the finite range.");
         }
-        if (settings.tolerance && std::abs(error) <= *settings.tolerance) {
+        if (settings.tolerance.has_value() && std::abs(error) <= *settings.tolerance) {
             trace.reason = StopReason::toleranceReached;
-            break;
+            return trace;
         }
         if (step == settings.maxSteps) {
             break;
@@ -86,7 +86,7 @@ Trace simulate(const otis::Model& plant, Pid regulator, const Settings& settings
 std::vector<double> simulateOpenLoop(const otis::Model& plant, double initial,
                                      double input, std::size_t steps,
                                      std::vector<double> inputs) {
-    std::vector<double> output{initial};
+    std::vector output{initial};
     for (std::size_t step = 0; step < steps; ++step) {
         inputs.push_back(input);
         const double next = plant.nextValue(output.back(), inputs);
@@ -105,10 +105,10 @@ Metrics measure(const Trace& trace, double target, double tolerance) {
         const double y = trace.output[k];
         metrics.overshoot = std::max(metrics.overshoot, rising ? y - target : target - y);
         if (std::abs(target - y) <= tolerance) {
-            if (!metrics.firstInBand) {
+            if (!metrics.firstInBand.has_value()) {
                 metrics.firstInBand = k;
             }
-            if (!metrics.stayedInBandFrom) {
+            if (!metrics.stayedInBandFrom.has_value()) {
                 metrics.stayedInBandFrom = k;
             }
         } else {
